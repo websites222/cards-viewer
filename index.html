@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src 'self'; img-src data: https://www.google.com https://*.gstatic.com; connect-src https://lookup.binlist.net https://script.google.com https://script.googleusercontent.com; manifest-src data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Wallet</title>
+<style>
+:root{--bg:#0f1115;--panel:#181b22;--line:#2a2f3a;--text:#eef0f4;--mute:#8b93a3;--acc:#4f8cff;--bad:#ff6b6b}
+body.light{--bg:#f4f5f8;--panel:#fff;--line:#dfe2e8;--text:#171a21;--mute:#667085}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:15px system-ui,sans-serif;max-width:480px;margin:auto;padding:16px 16px 96px}
+[hidden]{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{font-size:22px}
+button,input,select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+button{cursor:pointer}
+.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+input,select{width:100%}
+label{display:block;color:var(--mute);font-size:13px;margin:10px 0 4px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1}
+.tabs .on{border-color:var(--acc);color:var(--acc)}
+.card{border-radius:18px;padding:18px;color:#fff;aspect-ratio:1.586;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:8px;box-shadow:0 8px 20px #0005;cursor:pointer}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.num{font:20px ui-monospace,monospace;letter-spacing:2px;white-space:nowrap}
+.small{font-size:11px;opacity:.8;text-transform:uppercase}
+.actions{display:flex;gap:8px;margin-bottom:8px}
+.actions button{flex:1;padding:8px;font-size:13px}
+.info{color:var(--mute);font-size:13px;margin-bottom:20px}
+.soon{color:var(--bad);font-weight:600}
+.fab{position:fixed;right:max(16px,calc(50% - 224px));bottom:24px;border-radius:30px;padding:15px 22px}
+dialog{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:18px;width:min(94vw,440px);max-height:90vh;margin:auto;padding:18px}
+dialog::backdrop{background:#000a}
+.two{display:flex;gap:10px}.two>div{flex:1;min-width:0}
+.err{color:var(--bad);min-height:20px;margin-top:8px}
+.note{color:var(--mute);font-size:13px;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 16px;border-radius:20px;white-space:nowrap}
+/* mobile-only layout */
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{max-width:430px;font-size:16px;padding:0 14px calc(150px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain}
+header{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(12px + env(safe-area-inset-top)) 0 10px;margin:0}
+header h1{font-size:20px;white-space:nowrap}header div{display:flex;gap:6px}header button{padding:8px 10px;font-size:14px}
+button{min-height:44px;touch-action:manipulation}
+input,select{min-height:48px;font-size:16px}
+.tabs{position:fixed;z-index:2;left:0;right:0;bottom:0;max-width:430px;margin:auto;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+.card{width:100%}
+.num{font-size:clamp(15px,5.4vw,21px)}
+.fab{right:max(14px,calc(50% - 201px));bottom:calc(82px + env(safe-area-inset-bottom));z-index:3}
+dialog{width:100%;max-width:430px;max-height:92dvh;margin:auto auto 0;border-radius:22px 22px 0 0;border-bottom:0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+#toast{bottom:150px;z-index:4}
+
+/* wallet look */
+:root{--bg:#000;--panel:#1c1c1e;--line:#38383a}
+body.light{--bg:#f2f2f7;--panel:#fff;--line:#d9d9de}
+body{font-family:-apple-system,system-ui,sans-serif;padding-bottom:110px}
+header h1{font-size:34px;font-weight:800}header div{gap:10px}
+header button.round,button.round{width:48px;height:48px;min-height:48px;border-radius:50%;padding:0;font-size:22px}
+header button.pill{border-radius:24px;padding:8px 18px;font-size:16px}
+#searchBtn{position:fixed;right:max(20px,calc(50% - 195px));bottom:calc(24px + env(safe-area-inset-bottom));z-index:3}
+#menu{display:grid;gap:6px;margin-bottom:12px}#menu .on{border-color:var(--acc);color:var(--acc)}
+#q{margin-bottom:12px}
+.card{position:relative;border-radius:14px;padding:16px;margin:0 0 16px;border:1px solid #ffffff40;box-shadow:0 -4px 14px #0007;justify-content:space-between}
+.stack .card+.card{margin-top:calc(80px - 63.05% - 16px)}
+.stack .card:last-child{margin-bottom:0}
+.top{display:flex;justify-content:space-between;gap:10px;font-size:18px}
+.bank{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;text-align:right}
+.bank img{width:24px;height:24px;border-radius:5px;background:#fff;padding:2px}
+.bottom{display:flex;justify-content:space-between;align-items:flex-end;text-shadow:0 1px 3px #000}
+.last{font-size:19px;letter-spacing:1px}.net{font-size:24px;font-weight:800;font-style:italic}
+.panel{background:var(--panel);border-radius:14px;padding:4px 14px;margin-bottom:12px}
+.line{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.line:last-child{border:0}.line span{color:var(--mute)}.line b{text-align:right;overflow-wrap:anywhere}.line b span.soon{color:var(--bad)}
+.card.full{aspect-ratio:auto;min-height:230px;gap:12px;text-shadow:0 1px 3px #000;overflow-wrap:anywhere}
+.full .num{font-size:clamp(17px,6vw,23px);letter-spacing:1px}
+.fields{display:flex;flex-wrap:wrap;gap:8px 24px}.extra{font-size:13px}.full .soon{color:#ffb4b4}
+.pile{position:fixed;left:0;right:0;bottom:0;max-width:430px;margin:auto;padding:14px 14px 0;max-height:34vh;overflow-y:auto}
+.pile .card{aspect-ratio:auto;height:62px;margin:-10px 0 0;padding:14px 16px;border-radius:14px 14px 0 0;overflow:hidden}
+.pile .card:first-child{margin-top:0}.pile .bottom{display:none}
+#list.open{padding-bottom:34vh}
+#bankMsg{min-height:20px}
+#app{min-height:100vh;cursor:pointer}
+.net{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.net img{width:24px;height:24px;border-radius:5px;background:#fff;padding:2px}
+.bank{font-size:16px;font-weight:700}
+/* polish */
+body{-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+input{user-select:text;-webkit-user-select:text}
+button{transition:transform .12s,opacity .12s}button:active{transform:scale(.95);opacity:.8}
+header{padding-bottom:14px}header h1{letter-spacing:-.5px}
+header button.round,button.round{background:var(--panel);border-color:#ffffff1f;display:grid;place-items:center}
+#searchBtn{box-shadow:0 8px 24px #0008}
+#menu{grid-template-columns:1fr 1fr 1fr;padding:10px;background:var(--panel);border-radius:18px}#menu button{font-size:13px;padding:8px}
+#q{border-radius:14px}
+.card{border-radius:18px;border-color:#ffffff30;overflow:hidden;isolation:isolate;transition:transform .15s}
+.card::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,#ffffff24,#ffffff08 38%,transparent 39%);pointer-events:none;z-index:-1}
+.card:not(.full):active{transform:scale(.98)}
+.card.full{aspect-ratio:1.586;min-height:232px;padding:18px 20px;gap:8px;box-shadow:0 18px 40px #0009;animation:rise .28s ease-out}
+.chip{width:48px;height:36px;flex:none;border-radius:6px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 36'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbe9a6'/><stop offset='.35' stop-color='%23d9b354'/><stop offset='.6' stop-color='%23f4dc8e'/><stop offset='1' stop-color='%23a67c2a'/></linearGradient></defs><rect x='.5' y='.5' width='47' height='35' rx='6' fill='url(%23g)' stroke='%238a6a22'/><g fill='none' stroke='%237a5a18' stroke-width='1' stroke-linecap='round'><path d='M17 1V8Q17 11 19 12M31 1V8Q31 11 29 12M17 35V28Q17 25 19 24M31 35V28Q31 25 29 24'/><rect x='16' y='11' width='16' height='14' rx='4'/><path d='M1 12H16M1 24H16M32 12H47M32 24H47M1 18H16M32 18H47'/></g></svg>") center/100% 100%;box-shadow:0 1px 3px #0007}
+.full .num{font-family:ui-monospace,Menlo,monospace;font-size:clamp(18px,6vw,24px)}
+.full .small{letter-spacing:.6px}.fields{font-size:17px;font-weight:600}
+.actions{gap:10px}.actions button{border-radius:16px;font-size:14px;font-weight:600;border-color:transparent}
+.actions .danger{color:var(--bad)}
+.pile .card{box-shadow:0 -6px 16px #0009;animation:rise .28s ease-out}
+.empty{text-align:center;padding:18vh 0;color:var(--mute)}.empty div{font-size:56px}.empty b{display:block;color:var(--text);font-size:20px;margin:8px 0 4px}
+dialog h2{margin-bottom:6px}input,select{border-radius:14px}input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
+#cardForm>.two:last-child{position:sticky;bottom:-18px;background:var(--bg);padding:12px 0}
+#toast{background:#f4f4f5;color:#111;font-weight:600;box-shadow:0 8px 24px #0008}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.card.full{-webkit-touch-callout:none;touch-action:manipulation}
+.hint{text-align:center;color:var(--mute);font-size:13px;margin-top:4px}
+#act{margin:auto auto 0;width:100%;max-width:430px;border-radius:22px 22px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+#act[open]{display:grid;gap:8px}#act h3{text-align:center;font-size:15px;color:var(--mute)}
+#act button{border-radius:14px}#act .danger{color:var(--bad)}
+</style>
+</head>
+<body>
+<main id="app">
+  <header><h1>Wallet</h1><div>
+    <button id="add" class="round" aria-label="Add card">＋</button>
+    <button id="more" class="round" aria-label="More">⋯</button>
+  </div></header>
+  <div id="menu" hidden>
+    <button data-f="all" class="on">All cards</button><button data-f="Credit">Credit only</button><button data-f="Debit">Debit only</button>
+    <button id="sync">⟳ Sync Sheet</button><button id="connect">Sheet setup</button>
+    <button id="theme">Light / Dark</button>
+  </div>
+  <input id="q" type="search" placeholder="Search name, bank or last 4 digits" hidden>
+  <p class="err" id="err"></p>
+  <div id="list"></div>
+  <button id="searchBtn" class="round" aria-label="Search">🔍</button>
+</main>
+
+<dialog id="dlg"><form id="cardForm">
+  <h2 id="dlgTitle"></h2>
+  <label>Card nickname</label><input name="nick" required placeholder="e.g. SBI Salary">
+  <div class="two">
+    <div><label>Type</label><select name="type"><option>Debit</option><option>Credit</option></select></div>
+    <div><label>Colour</label><select name="color">
+      <option value="#1e3a8a,#3b82f6">Blue</option><option value="#111827,#4b5563">Black</option>
+      <option value="#065f46,#10b981">Green</option><option value="#7f1d1d,#ef4444">Red</option>
+      <option value="#4c1d95,#8b5cf6">Purple</option>
+      <option value="#0f172a,#1e40af">Navy</option>
+      <option value="#0c4a6e,#0ea5e9">Sky</option>
+      <option value="#134e4a,#14b8a6">Teal</option>
+      <option value="#7c2d12,#f97316">Orange</option>
+      <option value="#713f12,#ca8a04">Gold</option>
+      <option value="#831843,#ec4899">Pink</option>
+      <option value="#4a0e1f,#9f1239">Maroon</option>
+      <option value="#312e81,#6366f1">Indigo</option>
+      <option value="#374151,#9ca3af">Silver</option>
+      <option value="#000000,#1f2937">Midnight</option>
+      <option value="#7c3aed,#db2777">Sunset</option>
+      <option value="#0369a1,#059669">Ocean</option></select></div>
+  </div>
+  <label>Name on card</label><input name="holder" autocomplete="off">
+  <label>Card number</label><input name="number" inputmode="numeric" autocomplete="off" required maxlength="23">
+  <label>Bank (auto-filled, or pick / type)</label><input name="bank" list="banks" autocomplete="off">
+  <datalist id="banks"></datalist>
+  <p class="note" id="bankMsg"></p>
+  <label>Network</label><select name="network"><option value="">Auto</option><option>VISA</option><option>Mastercard</option><option>RuPay</option><option>AMEX</option></select>
+  <label>Expiry (MM/YY)</label><input name="expiry" inputmode="numeric" autocomplete="off" placeholder="MM/YY" maxlength="5" pattern="(0[1-9]|1[0-2])/\d\d">
+  <label>CVV (optional)</label><input name="cvv" inputmode="numeric" autocomplete="off" maxlength="4" pattern="\d{3,4}" style="-webkit-text-security:disc">
+  <div id="creditOnly">
+    <label>Credit limit (₹)</label><input name="limit" type="number" min="0">
+    <div class="two">
+      <div><label>Bill day (1–31)</label><input name="bill" type="number" min="1" max="31"></div>
+      <div><label>Due day (1–31)</label><input name="due" type="number" min="1" max="31"></div>
+    </div>
+  </div>
+  <label>Note (do not write PIN or OTP here)</label><input name="note" autocomplete="off">
+  <div class="two" style="margin-top:14px"><div><button type="button" id="cancel" style="width:100%">Cancel</button></div><div><button class="primary" style="width:100%">Save</button></div></div>
+</form></dialog>
+<dialog id="act">
+  <h3 id="actName"></h3>
+  <button id="actCopy">⧉ Copy number</button>
+  <button id="actEdit">✎ Edit</button>
+  <button id="actDel" class="danger">🗑 Delete</button>
+  <button id="actCancel">Cancel</button>
+</dialog>
+<dialog id="sheetDlg"><form id="sheetForm">
+  <h2>Google Sheet</h2>
+  <label>Apps Script web app URL</label><input name="url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+  <p class="note">Saved only on this phone. Leave it empty and Save to disconnect.</p>
+  <div class="two" style="margin-top:14px"><div><button type="button" id="sheetCancel" style="width:100%">Cancel</button></div><div><button class="primary" style="width:100%">Save</button></div></div>
+</form></dialog>
+<div id="toast" hidden></div>
+
+<script>
+const KEY='myCardsData', $=s=>document.querySelector(s);
+let cards=[], filter='all', editId=null, shown=new Set();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(cards))}
+  catch{$('#err').textContent='Saving does not work in this browser.'}
+}
+function toast(m){const t=$('#toast');($('#dlg').open?$('#dlg'):document.body).append(t);t.textContent=m;t.hidden=false;clearTimeout(t.t);t.t=setTimeout(()=>t.hidden=true,2200)}
+
+const network=n=>/^4/.test(n)?'VISA':/^(5[1-5]|2[2-7])/.test(n)?'Mastercard':/^3[47]/.test(n)?'AMEX':/^(60|65|81|82|508)/.test(n)?'RuPay':'';
+const group=n=>n.replace(/(.{4})/g,'$1 ').trim();
+const mask=n=>'•••• •••• •••• '+n.slice(-4);
+function luhn(n){let s=0;[...n].reverse().forEach((d,i)=>{d=+d;if(i%2){d*=2;if(d>9)d-=9}s+=d});return s%10===0}
+function nextDue(day){
+  const t=new Date();t.setHours(0,0,0,0);
+  const at=m=>new Date(t.getFullYear(),m,Math.min(day,new Date(t.getFullYear(),m+1,0).getDate()));
+  let d=at(t.getMonth());if(d<t)d=at(t.getMonth()+1);
+  return {d,left:Math.round((d-t)/864e5)};
+}
+const BANKS={'State Bank of India':['sbi.co.in',/state bank|\bsbi/i],'HDFC Bank':['hdfcbank.com',/hdfc/i],'ICICI Bank':['icicibank.com',/icici/i],
+'Axis Bank':['axisbank.com',/axis/i],'Kotak Mahindra Bank':['kotak.com',/kotak/i],'Punjab National Bank':['pnbindia.in',/punjab national|\bpnb/i],
+'Bank of Baroda':['bankofbaroda.in',/baroda|\bbob/i],'Canara Bank':['canarabank.com',/canara/i],'Union Bank of India':['unionbankofindia.co.in',/union bank/i],
+'Bank of India':['bankofindia.co.in',/^bank of india|\bboi\b/i],'Indian Bank':['indianbank.in',/^indian bank/i],'Central Bank of India':['centralbankofindia.co.in',/central bank/i],
+'IDFC FIRST Bank':['idfcfirstbank.com',/idfc/i],'IndusInd Bank':['indusind.com',/indusind/i],'Yes Bank':['yesbank.in',/\byes\b/i],'IDBI Bank':['idbibank.in',/idbi/i],
+'Federal Bank':['federalbank.co.in',/federal/i],'RBL Bank':['rblbank.com',/\brbl|ratnakar/i],'AU Small Finance Bank':['aubank.in',/\bau\b/i],
+'American Express':['americanexpress.com',/american express|amex/i],'SBI Card':['sbicard.com',/sbi card/i]};
+for(const n of Object.keys(BANKS))$('#banks').append(new Option(n));
+const findBank=t=>Object.keys(BANKS).find(n=>n.toLowerCase()===String(t).toLowerCase())||Object.keys(BANKS).find(n=>BANKS[n][1].test(t));
+function bankRow(c){
+  const name=c.bank||findBank(c.nick||'');
+  return name?`<span class="bank">${esc(name)}</span>`:'';
+}
+const COLORS=['#1e3a8a,#3b82f6','#111827,#4b5563','#065f46,#10b981','#7f1d1d,#ef4444','#4c1d95,#8b5cf6',
+  '#0f172a,#1e40af','#0c4a6e,#0ea5e9','#134e4a,#14b8a6','#7c2d12,#f97316','#713f12,#ca8a04','#831843,#ec4899','#4a0e1f,#9f1239','#312e81,#6366f1','#374151,#9ca3af','#000000,#1f2937','#7c3aed,#db2777','#0369a1,#059669'];
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let sheetCards=load('walletSheetCards',[]), cvvs=load('walletCvv',{});
+let syncing=false;
+const sheetView=()=>sheetCards.map((c,i)=>{const number=String(c.number).replace(/\D/g,'');
+  return {...c,number,sid:c.id,id:'sh'+(c.id||i),sheet:true,type:/credit/i.test(c.type)?'Credit':'Debit',color:COLORS.includes(c.color)?c.color:COLORS[i%COLORS.length],cvv:cvvs[number]||''}});
+const allCards=()=>[...sheetView(),...cards];
+async function api(body){
+  const cfg=load('walletSheet',null);if(!cfg)throw new Error('Not connected');
+  const r=await fetch(cfg.url,{method:'POST',body:JSON.stringify(body),referrerPolicy:'no-referrer',credentials:'omit'});
+  const d=await r.json();
+  if(d.error)throw new Error(d.error);
+  return d;
+}
+const why=e=>e.message==='Old script'?'Update Code.gs and deploy a new version.':'Could not reach the Sheet. Showing saved copy.';
+// CVV sirf phone me rehta hai
+function keepLocal(c){
+  c.cvv?cvvs[c.number]=c.cvv:delete cvvs[c.number];put('walletCvv',cvvs);
+}
+async function pushCard(c,sid){
+  const {cvv,photo,variant,fixed,sheet,sid:_,...card}=c;
+  const d=await api({action:'save',card:{...card,id:sid}});
+  if(d.saved!==String(sid))throw new Error('Old script');
+  keepLocal(c);
+  const row={...card,id:sid}, i=sheetCards.findIndex(x=>x.id===sid);
+  i<0?sheetCards.push(row):sheetCards[i]=row;put('walletSheetCards',sheetCards);
+}
+async function sync(manual){
+  if(!load('walletSheet',null)){if(manual)toast('First use Sheet setup');return}
+  if(syncing)return;syncing=true;
+  try{
+    for(const c of [...cards]){await pushCard(c,c.id);cards=cards.filter(x=>x.id!==c.id);save()}
+    const d=await api({});
+    if(!Array.isArray(d.cards))throw new Error('Bad reply');
+    if(!load('walletSheet',null))return;
+    sheetCards=d.cards.filter(c=>c&&c.number);put('walletSheetCards',sheetCards);$('#err').textContent='';
+    if(manual)toast(sheetCards.length+' cards synced');
+  }catch(e){$('#err').textContent=why(e)}
+  finally{syncing=false;render()}
+}
+let openId=null;
+const NETS={VISA:'visa.co.in',Mastercard:'mastercard.com',RuPay:'rupay.co.in',AMEX:'americanexpress.com'};
+function netBadge(c){
+  const n=NETS[c.network]?c.network:network(c.number);
+  if(!n)return '';
+  return `<span class="net"><img alt="" referrerpolicy="no-referrer" onerror="this.remove()" src="https://www.google.com/s2/favicons?domain=${NETS[n]}&sz=64">${n}</span>`;
+}
+function face(c){
+  return `<div class="card" data-a="open" data-id="${esc(c.id)}" style="background:linear-gradient(135deg,${esc(c.color)})">
+    <div class="top"><b>${esc(c.nick)}</b>${bankRow(c)}</div>
+    <div class="bottom"><span class="last">•••• ${esc(c.number.slice(-4))}</span>${netBadge(c)}</div>
+  </div>`;
+}
+function fullFace(c){
+  const f=(k,v)=>v?`<div><div class="small">${k}</div>${v}</div>`:'';
+  let extra=[];
+  if(c.type==='Credit'){
+    if(c.limit)extra.push('Limit ₹'+Number(c.limit).toLocaleString('en-IN'));
+    if(c.bill)extra.push('Bill day '+esc(c.bill));
+    if(c.due){const x=nextDue(+c.due);extra.push(`<span class="${x.left<=5?'soon':''}">Due ${x.d.toLocaleDateString('en-IN',{day:'numeric',month:'short'})} (${x.left?x.left+' days':'today'})</span>`)}
+  }
+  if(c.note)extra.push(esc(c.note));
+  return `<div data-id="${esc(c.id)}">
+    <div class="card full" data-a="close" style="background:linear-gradient(135deg,${esc(c.color)})">
+      <div class="top"><b>${esc(c.nick)}</b>${bankRow(c)}</div>
+      <div class="chip"></div>
+      <div class="num" data-a="copy">${group(esc(c.number))}</div>
+      <div class="fields">${f('Name',esc(c.holder))}${f('Expiry',esc(c.expiry))}${c.cvv?`<div data-a="cvv"><div class="small">CVV</div>${esc(c.cvv)}</div>`:''}</div>
+      ${extra.length?`<div class="extra">${extra.join(' · ')}</div>`:''}
+      <div class="top"><span class="small">${esc(c.type)}</span>${netBadge(c)}</div>
+    </div>
+    <p class="hint">Hold the card for Copy, Edit, Delete</p></div>`;
+}
+function render(){
+  const cur=allCards().find(c=>c.id===openId);
+  if(!cur)openId=null;
+  $('#add').hidden=$('#more').hidden=$('#searchBtn').hidden=!!cur;
+  if(cur){$('#menu').hidden=$('#q').hidden=true;$('#list').className='open';$('#list').innerHTML=fullFace(cur)+'<div class="pile">'+allCards().filter(c=>c.id!==cur.id&&(filter==='all'||c.type===filter)).map(face).join('')+'</div>';return}
+  const q=$('#q').value.trim().toLowerCase();
+  const l=allCards().filter(c=>(filter==='all'||c.type===filter)&&[c.nick,c.bank,c.number.slice(-4)].join(' ').toLowerCase().includes(q));
+  $('#list').className='stack';
+  $('#list').innerHTML=l.length?l.map(face).join(''):'<div class="empty"><div>💳</div><b>No cards yet</b><p>Tap ＋ to add your first card</p></div>';
+}
+$('#list').onclick=async e=>{
+  const a=e.target.closest('[data-a]');if(!a)return;
+  const id=a.closest('[data-id]').dataset.id, c=allCards().find(x=>x.id===id);
+  if(a.dataset.a==='close')closeCard();
+  if(a.dataset.a==='cvv'){try{await navigator.clipboard.writeText(c.cvv);toast('CVV copied')}catch{toast('Copy failed')}}
+  if(a.dataset.a==='open'){if(openId!==id){openId=id;render();scrollTo(0,0)}}
+  if(a.dataset.a==='show'){shown.has(id)?shown.delete(id):shown.add(id);render()}
+  if(a.dataset.a==='copy'){try{await navigator.clipboard.writeText(c.number);toast('Card number copied')}catch{toast('Copy failed')}}
+  if(a.dataset.a==='edit')openForm(c);
+  if(a.dataset.a==='del'&&confirm('Delete '+c.nick+'?')){cards=cards.filter(x=>x!==c);save();render()}
+};
+const closeCard=()=>{openId=null;shown.clear();render()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){shown.clear();render()}});
+document.addEventListener('click',e=>{if(openId&&!e.target.closest('[data-a],button,input,dialog'))closeCard()});
+let holdTimer, held=false, start, target=null;
+const stopHold=()=>clearTimeout(holdTimer);
+function showActions(){
+  const c=allCards().find(x=>x.id===openId);if(!c||$('#act').open)return;
+  stopHold();held=true;target=c;
+  $('#actName').textContent=c.nick||'Card';
+  $('#actEdit').hidden=$('#actDel').hidden=!!c.fixed;
+  $('#actDel').textContent='🗑 Delete';$('#actDel').dataset.sure='';
+  navigator.vibrate?.(30);$('#act').showModal();
+}
+window.addEventListener('pointerdown',e=>{
+  held=false;stopHold();
+  if(e.button||!e.target.closest('.card.full'))return;
+  start=[e.clientX,e.clientY];holdTimer=setTimeout(showActions,500);
+},true);
+window.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)stopHold()},true);
+['pointerup','pointercancel','scroll'].forEach(n=>window.addEventListener(n,stopHold,true));
+window.addEventListener('click',e=>{if(held){held=false;e.stopImmediatePropagation();e.preventDefault()}},true);
+window.addEventListener('contextmenu',e=>{if(e.target.closest('.card.full,#act')){e.preventDefault();if(e.target.closest('.card.full'))showActions()}});
+const hide=()=>$('#act').close();
+$('#actCancel').onclick=hide;
+$('#act').onclick=e=>{if(e.target===$('#act'))hide()};
+$('#actCopy').onclick=async()=>{hide();try{await navigator.clipboard.writeText(target.number);toast('Card number copied')}catch{toast('Copy failed')}};
+$('#actEdit').onclick=()=>{hide();openForm(target)};
+$('#actDel').onclick=()=>{
+  const b=$('#actDel');
+  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to delete';return}
+  if(target.sheet){
+    b.disabled=true;
+    api({action:'delete',id:target.sid}).then(d=>{
+      if(d.deleted!==String(target.sid))throw new Error('Old script');
+      sheetCards=sheetCards.filter(x=>x.id!==target.sid);put('walletSheetCards',sheetCards);
+      delete cvvs[target.number];put('walletCvv',cvvs);
+      openId=null;hide();render();toast('Deleted from Sheet');
+    }).catch(e=>toast('Not deleted. '+why(e))).finally(()=>b.disabled=false);
+    return;
+  }
+  cards=cards.filter(x=>x.id!==target.id);save();hide();render();toast('Card deleted');
+};
+const sf=$('#sheetForm');
+$('#connect').onclick=()=>{const c=load('walletSheet',{});sf.url.value=c.url||'';$('#sheetDlg').showModal()};
+$('#sheetCancel').onclick=()=>$('#sheetDlg').close();
+sf.onsubmit=e=>{
+  e.preventDefault();
+  const url=sf.url.value.trim();
+  if(!url){localStorage.removeItem('walletSheet');localStorage.removeItem('walletSheetCards');sheetCards=[];$('#sheetDlg').close();render();return toast('Disconnected')}
+  if(!url.startsWith('https://script.google.com/'))return toast('Enter the script URL');
+  put('walletSheet',{url});sheetCards=[];put('walletSheetCards',[]);$('#sheetDlg').close();render();sync(true);
+};
+$('#sync').onclick=()=>sync(true);
+$('#more').onclick=()=>$('#menu').hidden=!$('#menu').hidden;
+$('#menu').addEventListener('click',e=>{if(e.target.closest('button'))$('#menu').hidden=true});
+$('#searchBtn').onclick=()=>{const q=$('#q');q.hidden=!q.hidden;if(q.hidden){q.value='';render()}else q.focus()};
+$('#q').oninput=render;
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
+  filter=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b));render();
+});
+const f=$('#cardForm');
+const credit=()=>$('#creditOnly').hidden=f.type.value!=='Credit';
+f.type.onchange=credit;
+f.number.oninput=()=>{f.number.setCustomValidity('');f.number.value=group(f.number.value.replace(/\D/g,'').slice(0,19))};
+f.expiry.oninput=e=>{let v=f.expiry.value.replace(/\D/g,'').slice(0,4);if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);f.expiry.value=v};
+function openForm(c){
+  f.reset();editId=c?c.id:null;$('#dlgTitle').textContent=c?'Edit card':'Add card';
+  if(c){for(const [k,v] of Object.entries(c))if(f.elements[k])f.elements[k].value=v;f.number.value=group(c.number)}
+  f.number.setCustomValidity('');$('#bankMsg').textContent='';credit();$('#dlg').showModal();
+}
+$('#add').onclick=()=>openForm();
+$('#cancel').onclick=()=>$('#dlg').close();
+f.onsubmit=async e=>{
+  e.preventDefault();
+  const c=Object.fromEntries(new FormData(f));c.number=c.number.replace(/\D/g,'');
+  if(c.number.length<13||!luhn(c.number)){f.number.setCustomValidity('Check the card number');f.number.reportValidity();return}
+  const old=editId&&allCards().find(x=>x.id===editId);
+  const done=m=>{$('#dlg').close();f.reset();render();if(m)toast(m)};
+  if(old&&old.sheet){
+    const btn=f.querySelector('.primary');btn.disabled=true;
+    try{await pushCard(c,old.sid);openId='sh'+old.sid;done('Updated in Sheet')}
+    catch(err){toast('Not saved. '+why(err))}
+    finally{btn.disabled=false}
+    return;
+  }
+  c.id=editId||Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  cards=editId?cards.map(x=>x.id===editId?c:x):[...cards,c];
+  save();
+  const linked=load('walletSheet',null);
+  if(editId)openId=linked?null:editId;
+  done(linked?'Saving to Sheet…':'');
+  if(linked)sync(false);
+};
+const light=on=>document.body.classList.toggle('light',on);
+try{light(localStorage.getItem('myCardsTheme')==='light')}catch{}
+$('#theme').onclick=()=>{const on=!document.body.classList.contains('light');light(on);localStorage.setItem('myCardsTheme',on?'light':'dark')};
+
+// home-screen icon
+const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+g.fillStyle='#0f1115';g.fillRect(0,0,512,512);g.fillStyle='#4f8cff';g.beginPath();g.roundRect?g.roundRect(70,135,372,242,36):g.rect(70,135,372,242);g.fill();
+g.fillStyle='#0f1115';g.fillRect(70,190,372,45);g.fillStyle='#fff';g.fillRect(110,305,140,26);
+const icon=c.toDataURL('image/png');
+const link=(rel,href)=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.append(l)};
+link('icon',icon);link('apple-touch-icon',icon);
+link('manifest','data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:'My Cards',short_name:'Cards',display:'standalone',background_color:'#0f1115',theme_color:'#0f1115',start_url:location.href.split('#')[0],icons:[{src:icon,sizes:'512x512',type:'image/png'}]})));
+try{cards=JSON.parse(localStorage.getItem(KEY))||[]}catch{$('#err').textContent='Could not read saved cards'}
+render();
+sync(false);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
