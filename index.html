@@ -198,7 +198,7 @@ dialog{max-height:calc(100dvh - env(safe-area-inset-top) - 8px)}
       <option value="#0369a1,#059669">Ocean</option></select></div>
   </div>
   <label>Name on card</label><input name="holder" autocomplete="off">
-  <label>Card number</label><input name="number" inputmode="numeric" autocomplete="off" required maxlength="23">
+  <label>Card number</label><input name="number" inputmode="numeric" autocomplete="off" required maxlength="19" placeholder="16 digits">
   <label>Bank (auto-filled, or pick / type)</label><input name="bank" list="banks" autocomplete="off">
   <datalist id="banks"></datalist>
   <p class="note" id="bankMsg"></p>
@@ -433,7 +433,7 @@ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
 const f=$('#cardForm');
 const credit=()=>$('#creditOnly').hidden=f.type.value!=='Credit';
 f.type.onchange=credit;
-f.number.oninput=()=>{f.number.setCustomValidity('');f.number.value=group(f.number.value.replace(/\D/g,'').slice(0,19))};
+f.number.oninput=()=>{f.number.setCustomValidity('');f.number.value=group(f.number.value.replace(/\D/g,'').slice(0,16))};
 f.expiry.oninput=e=>{let v=f.expiry.value.replace(/\D/g,'').slice(0,4);if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);f.expiry.value=v};
 function openForm(c){
   f.reset();editId=c?c.id:null;$('#dlgTitle').textContent=c?'Edit card':'Add card';
@@ -445,7 +445,7 @@ $('#cancel').onclick=()=>$('#dlg').close();
 f.onsubmit=async e=>{
   e.preventDefault();
   const c=Object.fromEntries(new FormData(f));c.number=c.number.replace(/\D/g,'');
-  if(c.number.length<13||!luhn(c.number)){f.number.setCustomValidity('Check the card number');f.number.reportValidity();return}
+  if(c.number.length!==16||!luhn(c.number)){f.number.setCustomValidity(c.number.length!==16?'Enter all 16 digits':'Check the card number');f.number.reportValidity();return}
   const old=editId&&allCards().find(x=>x.id===editId);
   const done=m=>{$('#dlg').close();f.reset();render();if(m)toast(m)};
   if(old&&old.sheet){
