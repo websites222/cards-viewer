@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src 'self'; img-src data: https://www.google.com https://*.gstatic.com; connect-src https://lookup.binlist.net https://script.google.com https://script.googleusercontent.com; manifest-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src 'self'; img-src 'self' data: https://www.google.com https://*.gstatic.com; connect-src https://lookup.binlist.net https://script.google.com https://script.googleusercontent.com; manifest-src data:; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -155,6 +155,7 @@ dialog button.primary{background:#2f6fe6cc}
 html{min-height:calc(100% + env(safe-area-inset-top))}
 body::before{inset:-20%}
 dialog{max-height:calc(100dvh - env(safe-area-inset-top) - 8px)}
+.bank img.blogo{display:block;width:auto;height:30px;max-width:140px;padding:0;background:none;border-radius:3px;object-fit:contain;object-position:right}
 </style>
 </head>
 <body>
@@ -258,9 +259,12 @@ const BANKS={'State Bank of India':['sbi.co.in',/state bank|\bsbi/i],'HDFC Bank'
 'American Express':['americanexpress.com',/american express|amex/i],'SBI Card':['sbicard.com',/sbi card/i]};
 for(const n of Object.keys(BANKS))$('#banks').append(new Option(n));
 const findBank=t=>Object.keys(BANKS).find(n=>n.toLowerCase()===String(t).toLowerCase())||Object.keys(BANKS).find(n=>BANKS[n][1].test(t));
+// logo: index.html ke saath bank-ke-naam.png rakhiye (jaise yes-bank.png)
 function bankRow(c){
-  const name=c.bank||findBank(c.nick||'');
-  return name?`<span class="bank">${esc(name)}</span>`:'';
+  const name=findBank(c.bank||'')||c.bank||findBank(c.nick||'');
+  if(!name)return '';
+  const file=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.png';
+  return `<span class="bank"><img class="blogo" src="${file}" alt="" onload="if(this.naturalWidth>this.naturalHeight*2)this.nextElementSibling.hidden=true" onerror="this.remove()"><span>${esc(name)}</span></span>`;
 }
 const COLORS=['#1e3a8a,#3b82f6','#111827,#4b5563','#065f46,#10b981','#7f1d1d,#ef4444','#4c1d95,#8b5cf6',
   '#0f172a,#1e40af','#0c4a6e,#0ea5e9','#134e4a,#14b8a6','#7c2d12,#f97316','#713f12,#ca8a04','#831843,#ec4899','#4a0e1f,#9f1239','#312e81,#6366f1','#374151,#9ca3af','#000000,#1f2937','#7c3aed,#db2777','#0369a1,#059669'];
