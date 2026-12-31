@@ -6,6 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src 'self'; img-src data: https://www.google.com https://*.gstatic.com; connect-src https://lookup.binlist.net https://script.google.com https://script.googleusercontent.com; manifest-src data:; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Wallet</title>
 <style>
 :root{--bg:#0f1115;--panel:#181b22;--line:#2a2f3a;--text:#eef0f4;--mute:#8b93a3;--acc:#4f8cff;--bad:#ff6b6b}
@@ -150,6 +151,10 @@ dialog button.primary{background:#2f6fe6cc}
 #cardForm>.two:last-child{background:var(--glass-strong);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-radius:22px;padding:10px;bottom:-12px;margin-left:-6px;margin-right:-6px}
 #toast{background:var(--glass-strong);color:var(--text);border:1px solid var(--edge)}
 .card{box-shadow:inset 0 1px 0 #ffffff55,0 10px 28px #0007;border-color:var(--edge)}
+/* iPhone: page notch / Dynamic Island tak */
+html{min-height:calc(100% + env(safe-area-inset-top))}
+body::before{inset:-20%}
+dialog{max-height:calc(100dvh - env(safe-area-inset-top) - 8px)}
 </style>
 </head>
 <body>
