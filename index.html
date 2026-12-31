@@ -97,13 +97,13 @@ header button.round,button.round{background:var(--panel);border-color:#ffffff1f;
 .card{border-radius:18px;border-color:#ffffff30;overflow:hidden;isolation:isolate;transition:transform .15s}
 .card::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,#ffffff24,#ffffff08 38%,transparent 39%);pointer-events:none;z-index:-1}
 .card:not(.full):active{transform:scale(.98)}
-.card.full{aspect-ratio:1.586;min-height:232px;padding:18px 20px;gap:8px;box-shadow:0 18px 40px #0009;animation:rise .28s ease-out}
+.card.full{aspect-ratio:1.586;min-height:232px;padding:18px 20px;gap:8px;box-shadow:0 18px 40px #0009;animation:rise 2s cubic-bezier(.32,.72,0,1)}
 .chip{width:48px;height:36px;flex:none;border-radius:6px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 36'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbe9a6'/><stop offset='.35' stop-color='%23d9b354'/><stop offset='.6' stop-color='%23f4dc8e'/><stop offset='1' stop-color='%23a67c2a'/></linearGradient></defs><rect x='.5' y='.5' width='47' height='35' rx='6' fill='url(%23g)' stroke='%238a6a22'/><g fill='none' stroke='%237a5a18' stroke-width='1' stroke-linecap='round'><path d='M17 1V8Q17 11 19 12M31 1V8Q31 11 29 12M17 35V28Q17 25 19 24M31 35V28Q31 25 29 24'/><rect x='16' y='11' width='16' height='14' rx='4'/><path d='M1 12H16M1 24H16M32 12H47M32 24H47M1 18H16M32 18H47'/></g></svg>") center/100% 100%;box-shadow:0 1px 3px #0007}
 .full .num{font-family:ui-monospace,Menlo,monospace;font-size:clamp(18px,6vw,24px)}
 .full .small{letter-spacing:.6px}.fields{font-size:17px;font-weight:600}
 .actions{gap:10px}.actions button{border-radius:16px;font-size:14px;font-weight:600;border-color:transparent}
 .actions .danger{color:var(--bad)}
-.pile .card{box-shadow:0 -6px 16px #0009;animation:rise .28s ease-out}
+.pile .card{box-shadow:0 -6px 16px #0009;animation:rise 2s cubic-bezier(.32,.72,0,1)}
 .empty{text-align:center;padding:18vh 0;color:var(--mute)}.empty div{font-size:56px}.empty b{display:block;color:var(--text);font-size:20px;margin:8px 0 4px}
 dialog h2{margin-bottom:6px}input,select{border-radius:14px}input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
 #cardForm>.two:last-child{position:sticky;bottom:-18px;background:var(--bg);padding:12px 0}
@@ -115,6 +115,41 @@ dialog h2{margin-bottom:6px}input,select{border-radius:14px}input:focus,select:f
 #act{margin:auto auto 0;width:100%;max-width:430px;border-radius:22px 22px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
 #act[open]{display:grid;gap:8px}#act h3{text-align:center;font-size:15px;color:var(--mute)}
 #act button{border-radius:14px}#act .danger{color:var(--bad)}
+/* smooth motion */
+::view-transition-group(*){animation-duration:2s;animation-timing-function:cubic-bezier(.32,.72,0,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:2s}
+.vt .card{animation:none!important}
+dialog{opacity:0;transform:translateY(48px);transition:opacity 2s,transform 2s cubic-bezier(.32,.72,0,1),overlay 2s allow-discrete,display 2s allow-discrete}
+dialog[open]{opacity:1;transform:none}
+dialog::backdrop{opacity:0;transition:opacity 2s,overlay 2s allow-discrete,display 2s allow-discrete}
+dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]{opacity:0;transform:translateY(48px)}dialog[open]::backdrop{opacity:0}}
+#menu,#q,.hint{animation:rise 2s cubic-bezier(.32,.72,0,1)}
+#toast{animation:rise 2s cubic-bezier(.32,.72,0,1)}
+body{transition:background-color .3s,color .3s}
+/* iOS glass theme */
+:root{--glass:#ffffff14;--glass-strong:#1c1c2299;--edge:#ffffff2e;--panel:#ffffff14;--line:#ffffff24;--mute:#c3c7d1;--blur:blur(22px) saturate(180%)}
+body.light{--glass:#ffffff80;--glass-strong:#ffffffb8;--edge:#ffffffd9;--panel:#ffffff80;--line:#0000001a;--mute:#4b5563}
+body{background:transparent;min-height:100vh}
+body::before{content:'';position:fixed;inset:-10%;z-index:-2;background:
+  radial-gradient(40% 30% at 15% 12%,#3b5bdb88,transparent 70%),radial-gradient(45% 32% at 90% 38%,#a21caf70,transparent 70%),
+  radial-gradient(55% 35% at 20% 85%,#0e749080,transparent 70%),radial-gradient(40% 28% at 85% 95%,#b4530960,transparent 70%),var(--bg)}
+header{background:transparent;margin:0 -14px 6px;padding-left:14px;padding-right:14px}
+header::before{content:'';position:absolute;inset:0;z-index:-1;backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  -webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+header button.round,button.round,#menu,.actions button,#act button,#q,#toast,dialog{
+  backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+header button.round,button.round,#menu,#q{background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 0 #ffffff33,0 8px 24px #0004}
+#menu{border-radius:24px}#menu button,#act button{background:var(--glass);border-color:var(--edge);border-radius:18px}
+#menu .on{background:#4f8cff55}
+dialog,#act{background:var(--glass-strong);border:1px solid var(--edge);border-bottom:0;box-shadow:inset 0 1px 0 #ffffff33,0 -12px 40px #0006}
+dialog::backdrop{background:#0005;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+input,select{background:var(--glass);border-color:var(--edge)}option{background:#1c1c22;color:#fff}body.light option{background:#fff;color:#111}
+dialog button{background:var(--glass);border-color:var(--edge);border-radius:18px}
+dialog button.primary{background:#2f6fe6cc}
+#cardForm>.two:last-child{background:var(--glass-strong);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-radius:22px;padding:10px;bottom:-12px;margin-left:-6px;margin-right:-6px}
+#toast{background:var(--glass-strong);color:var(--text);border:1px solid var(--edge)}
+.card{box-shadow:inset 0 1px 0 #ffffff55,0 10px 28px #0007;border-color:var(--edge)}
 </style>
 </head>
 <body>
@@ -272,7 +307,7 @@ function netBadge(c){
   return `<span class="net"><img alt="" referrerpolicy="no-referrer" onerror="this.remove()" src="https://www.google.com/s2/favicons?domain=${NETS[n]}&sz=64">${n}</span>`;
 }
 function face(c){
-  return `<div class="card" data-a="open" data-id="${esc(c.id)}" style="background:linear-gradient(135deg,${esc(c.color)})">
+  return `<div class="card" data-a="open" data-id="${esc(c.id)}" style="background:linear-gradient(135deg,${esc(c.color)});${vt(c.id)}">
     <div class="top"><b>${esc(c.nick)}</b>${bankRow(c)}</div>
     <div class="bottom"><span class="last">•••• ${esc(c.number.slice(-4))}</span>${netBadge(c)}</div>
   </div>`;
@@ -287,7 +322,7 @@ function fullFace(c){
   }
   if(c.note)extra.push(esc(c.note));
   return `<div data-id="${esc(c.id)}">
-    <div class="card full" data-a="close" style="background:linear-gradient(135deg,${esc(c.color)})">
+    <div class="card full" data-a="close" style="background:linear-gradient(135deg,${esc(c.color)});${vt(c.id)}">
       <div class="top"><b>${esc(c.nick)}</b>${bankRow(c)}</div>
       <div class="chip"></div>
       <div class="num" data-a="copy">${group(esc(c.number))}</div>
@@ -296,6 +331,14 @@ function fullFace(c){
       <div class="top"><span class="small">${esc(c.type)}</span>${netBadge(c)}</div>
     </div>
     <p class="hint">Hold the card for Copy, Edit, Delete</p></div>`;
+}
+const vt=id=>'view-transition-name:c-'+String(id).replace(/[^\w-]/g,'');
+// card khulne / band hone ko smooth banata hai
+function smooth(after){
+  const run=()=>{render();after&&after()};
+  if(!document.startViewTransition||matchMedia('(prefers-reduced-motion:reduce)').matches)return run();
+  document.documentElement.classList.add('vt');
+  document.startViewTransition(run).finished.finally(()=>document.documentElement.classList.remove('vt'));
 }
 function render(){
   const cur=allCards().find(c=>c.id===openId);
@@ -312,13 +355,13 @@ $('#list').onclick=async e=>{
   const id=a.closest('[data-id]').dataset.id, c=allCards().find(x=>x.id===id);
   if(a.dataset.a==='close')closeCard();
   if(a.dataset.a==='cvv'){try{await navigator.clipboard.writeText(c.cvv);toast('CVV copied')}catch{toast('Copy failed')}}
-  if(a.dataset.a==='open'){if(openId!==id){openId=id;render();scrollTo(0,0)}}
+  if(a.dataset.a==='open'){if(openId!==id){openId=id;smooth(()=>scrollTo(0,0))}}
   if(a.dataset.a==='show'){shown.has(id)?shown.delete(id):shown.add(id);render()}
   if(a.dataset.a==='copy'){try{await navigator.clipboard.writeText(c.number);toast('Card number copied')}catch{toast('Copy failed')}}
   if(a.dataset.a==='edit')openForm(c);
   if(a.dataset.a==='del'&&confirm('Delete '+c.nick+'?')){cards=cards.filter(x=>x!==c);save();render()}
 };
-const closeCard=()=>{openId=null;shown.clear();render()};
+const closeCard=()=>{openId=null;shown.clear();smooth()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){shown.clear();render()}});
 document.addEventListener('click',e=>{if(openId&&!e.target.closest('[data-a],button,input,dialog'))closeCard()});
 let holdTimer, held=false, start, target=null;
