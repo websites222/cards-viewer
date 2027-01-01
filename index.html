@@ -225,6 +225,8 @@ dialog{max-height:calc(100dvh - env(safe-area-inset-top) - 8px)}
 <dialog id="sheetDlg"><form id="sheetForm">
   <h2>Google Sheet</h2>
   <label>Apps Script web app URL</label><input name="url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+  <label>CVV passphrase (min 8 characters)</label><input name="pass" type="password" autocomplete="off">
+  <p class="note">With a passphrase, CVV is saved encrypted in the Sheet. Without it, CVV stays on this phone only.</p>
   <p class="note">Saved only on this phone. Leave it empty and Save to disconnect.</p>
   <div class="two" style="margin-top:14px"><div><button type="button" id="sheetCancel" style="width:100%">Cancel</button></div><div><button class="primary" style="width:100%">Save</button></div></div>
 </form></dialog>
@@ -283,16 +285,37 @@ async function api(body){
   return d;
 }
 const why=e=>e.message==='Old script'?'Update Code.gs and deploy a new version.':'Could not reach the Sheet. Showing saved copy.';
-// CVV sirf phone me rehta hai
+// CVV Sheet me sirf encrypted jaata hai; passphrase sirf is phone me rehta hai
+let badPass=false;
+const enc64=a=>btoa(String.fromCharCode(...new Uint8Array(a))), dec64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function cvvKey(pass,salt){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encCvv(v,pass){
+  const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await cvvKey(pass,salt),new TextEncoder().encode(v));
+  return ['enc',enc64(salt),enc64(iv),enc64(data)].join(':');
+}
+async function decCvv(t,pass){
+  const [,salt,iv,data]=t.split(':');
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:dec64(iv)},await cvvKey(pass,dec64(salt)),dec64(data)));
+}
 function keepLocal(c){
   c.cvv?cvvs[c.number]=c.cvv:delete cvvs[c.number];put('walletCvv',cvvs);
 }
 async function pushCard(c,sid){
   const {cvv,photo,variant,fixed,sheet,sid:_,...card}=c;
-  const d=await api({action:'save',card:{...card,id:sid}});
+  const pass=load('walletPass',''), body={...card,id:sid};
+  delete body.cvv;
+  if(pass&&!badPass){
+    if(cvv)body.cvv=await encCvv(cvv,pass);
+    else if(cvvs[c.number])body.cvv='';
+  }
+  const d=await api({action:'save',card:body});
   if(d.saved!==String(sid))throw new Error('Old script');
   keepLocal(c);
-  const row={...card,id:sid}, i=sheetCards.findIndex(x=>x.id===sid);
+  const i=sheetCards.findIndex(x=>x.id===sid), row={...body,id:sid,cvv:'cvv' in body?body.cvv:sheetCards[i]?.cvv||''};
   i<0?sheetCards.push(row):sheetCards[i]=row;put('walletSheetCards',sheetCards);
 }
 async function sync(manual){
@@ -304,6 +327,21 @@ async function sync(manual){
     if(!Array.isArray(d.cards))throw new Error('Bad reply');
     if(!load('walletSheet',null))return;
     sheetCards=d.cards.filter(c=>c&&c.number);put('walletSheetCards',sheetCards);$('#err').textContent='';
+    const pass=load('walletPass','');
+    if(pass){
+      if(sheetCards.length&&!('cvv' in sheetCards[0]))throw new Error('Old script');
+      badPass=false;
+      for(const c of sheetCards){
+        if(!String(c.cvv).startsWith('enc:'))continue;
+        try{cvvs[String(c.number).replace(/\D/g,'')]=await decCvv(c.cvv,pass)}catch{badPass=true}
+      }
+      put('walletCvv',cvvs);
+      if(badPass)$('#err').textContent='Wrong CVV passphrase. Check Sheet setup.';
+      else for(const c of [...sheetCards]){ // jo CVV abhi sirf phone me hain unhe bhi bhejo
+        const number=String(c.number).replace(/\D/g,'');
+        if(!c.cvv&&cvvs[number])await pushCard({...c,number,cvv:cvvs[number]},c.id);
+      }
+    }
     if(manual)toast(sheetCards.length+' cards synced');
   }catch(e){$('#err').textContent=why(e)}
   finally{syncing=false;render()}
@@ -413,13 +451,15 @@ $('#actDel').onclick=()=>{
   cards=cards.filter(x=>x.id!==target.id);save();hide();render();toast('Card deleted');
 };
 const sf=$('#sheetForm');
-$('#connect').onclick=()=>{const c=load('walletSheet',{});sf.url.value=c.url||'';$('#sheetDlg').showModal()};
+$('#connect').onclick=()=>{const c=load('walletSheet',{});sf.url.value=c.url||'';sf.pass.value=load('walletPass','');$('#sheetDlg').showModal()};
 $('#sheetCancel').onclick=()=>$('#sheetDlg').close();
 sf.onsubmit=e=>{
   e.preventDefault();
-  const url=sf.url.value.trim();
-  if(!url){localStorage.removeItem('walletSheet');localStorage.removeItem('walletSheetCards');sheetCards=[];$('#sheetDlg').close();render();return toast('Disconnected')}
+  const url=sf.url.value.trim(), pass=sf.pass.value;
+  if(!url){localStorage.removeItem('walletSheet');localStorage.removeItem('walletPass');localStorage.removeItem('walletSheetCards');sheetCards=[];$('#sheetDlg').close();render();return toast('Disconnected')}
   if(!url.startsWith('https://script.google.com/'))return toast('Enter the script URL');
+  if(pass&&pass.length<8)return toast('Passphrase needs 8 characters');
+  put('walletPass',pass);badPass=false;
   put('walletSheet',{url});sheetCards=[];put('walletSheetCards',[]);$('#sheetDlg').close();render();sync(true);
 };
 $('#sync').onclick=()=>sync(true);
